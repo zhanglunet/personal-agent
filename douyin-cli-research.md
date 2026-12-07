@@ -214,3 +214,17 @@ EveryInfra 2026-11-10 的文章实测了一条完整链路（关键词搜索 →
 4. 搜索接口返回是否含视频时长字段（官方 v1 示例返回里未见时长；开源 CLI 的 JSONL 字段未逐项核对）——MVP 打分需要时长，必须实测确认。
 5. 第三方付费 API 的报价与成功率是服务商自报，未独立下单验证；其他服务商的报价未比价。
 6. MediaCrawler 在用户 Mac / 当前网络环境下是否跑得通，未实测。
+
+### D. 官方 CLI 1.0.12 实测（2026-12-07，本机已安装并登录）
+
+- 已装版本：douyin-open-cli 1.0.12（linux/amd64），按官方安装指南装，Skill 一并安装；2026-12-07 09:25 扫码登录成功，票据有效至当日 15:25。
+- `video list --count 5`：调用成功（err_no 0），但返回空列表（ItemIds/AwemeList 均为空，HasMore false）——该账号无已发布作品，或被过滤为 0 条；不是登录失败。
+- **官方 CLI 1.0.12 没有 search 子命令**：`video` 下只有 list / text / parse，顶层也无搜索入口。X 帖子里“按关键词搜视频”的说法与本机实装的 1.0.12 命令集不符——调研文档里验证的 `--search` 是开源 douyin-downloader 的功能，不是官方 CLI 的。MVP 若要验证关键词搜索召回，需另装 douyin-downloader（或 MediaCrawler），不能用官方 CLI 验证。
+- 登录实际授予 scope 仅 3 项（user_info、user.video.engagement.records、user.video.list.info），与个别文章说的 23 项不符，以实测为准。
+
+### E. OpenCLI（2026-12-07 查核，未安装验证）
+
+- 仓库：jackwener/OpenCLI，31,902 stars，Apache-2.0，通用浏览器自动化 CLI（让 AI 用用户已登录的 Chrome 操作网站）。
+- Douyin adapter（clis/douyin/）确实有**关键词视频搜索**：search.js 用 DOM 抽取 `www.douyin.com/search/<q>?type=video` 的结果卡片，输出 rank / desc / author / url / likes，上限 30 条；plays / comments / shares 三列恒为 0（卡片上无此数据）。**注意：search 的返回里不含时长**（时长只在解析时用来跳过，不进输出列）；时长要对每条结果再跑 `opencli douyin detail <链接>` 拿（detail 返回含时长、互动数、UTC 创建时间）。另有 profile、videos、drafts、publish/update/delete、stats、hashtag search/hot。
+- **关键限制**：它走用户自己的 Chrome 登录态，需装 Browser Bridge 扩展 + 本地 daemon，CLI 与 Chrome 须在同一台机器上。用户的登录态在 Mac 的 Chrome 里，而本 VM 没有用户 Chrome、Mac 侧又无 shell 可代装——**本 VM 无法代装代验**，安装与验证须在用户 Mac 上做（装 OpenCLIApp 或 npm + 扩展），或用户自己跑 `opencli douyin search` 回传结果。
+- 与 douyin-downloader 相比的优势：不用单独维护 Cookie、搜索返回含时长、工具本身活跃且 Apache-2.0；劣势：依赖用户浏览器与扩展，写操作（publish/delete）权限大，需谨慎。
